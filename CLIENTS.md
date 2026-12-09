@@ -4,8 +4,8 @@ The bridge is a **standard stdio MCP server**. Any MCP-capable client can run it
 
 ```
 command: /opt/homebrew/bin/node
-args:    ["~/ai-cortex-mcp/server.js"]
-env:     CORTEX_CONFIG=~/.config/ai-cortex-mcp/config.json
+args:    ["/Users/you/ai-cortex-mcp/server.js"]
+env:     CORTEX_CONFIG=/Users/you/.config/ai-cortex-mcp/config.json
 ```
 
 All credentials (PAT, session JWT, admin token, writes flag) live in that one
@@ -15,17 +15,22 @@ client you use first; the others pick it up automatically.
 
 Verified against the protocol with `node test-client.mjs` (prints `OK`).
 
+
+> Snippets below use `/Users/you/...` because MCP clients do **not** expand `~`.
+> For your real absolute paths run `node setup.mjs --print-config <client>`, or
+> let `node setup.mjs --install-clients` write them for you.
+
 ## Where each client reads its config
 
 | Client | File | Key | Written here |
 | --- | --- | --- | --- |
-| OpenCode | `~/.config/opencode/opencode.json` | `mcp.servers` | yes (existing) |
-| Claude Code | `~/.claude.json` (user scope) or `.mcp.json` (project) | `mcpServers` | yes |
+| OpenCode | `~/.config/opencode/opencode.json` | `mcp.servers` | yes |
+| Claude Code (CLI) | `~/.claude.json` (user) or `.mcp.json` (project) | `mcpServers` | yes |
 | Cursor | `~/.cursor/mcp.json` | `mcpServers` | yes |
 | VS Code / GitHub Copilot agent | `~/Library/Application Support/Code/User/mcp.json` | `servers` | yes |
 | GitHub Copilot CLI | `~/.copilot/mcp-config.json` | `mcpServers` | yes |
-| Codex CLI | `~/.codex/config.toml` | `[mcp_servers.cortex]` | yes |
-| Claude Desktop | `~/Library/Application Support/Claude/claude_desktop_config.json` | `mcpServers` | snippet below |
+| Codex (CLI **and** the Codex GUI app) | `~/.codex/config.toml` | `[mcp_servers.cortex]` | yes |
+| Claude Desktop (GUI) | `~/Library/Application Support/Claude/claude_desktop_config.json` | `mcpServers` | yes |
 | Windsurf | `~/.codeium/windsurf/mcp_config.json` | `mcpServers` | snippet below |
 | Cline / Roo (VS Code ext.) | extension MCP settings | `mcpServers` | same JSON |
 | Zed | `~/.config/zed/settings.json` | `context_servers` | snippet below |
@@ -34,13 +39,34 @@ Verified against the protocol with `node test-client.mjs` (prints `OK`).
 Restart the client after changing its config; most load MCP servers once at
 startup.
 
+## GUI and CLI, per product
+
+The same server backs both surfaces; only the config file differs.
+
+| Product | CLI | GUI | Shared? |
+| --- | --- | --- | --- |
+| Claude | Claude Code → `~/.claude.json`, project `.mcp.json` | Claude Desktop → `claude_desktop_config.json` | separate files, same entry |
+| Codex | `codex` CLI | Codex app (`ChatGPT.app`, bundle id `com.openai.codex`) | **yes** — both read `~/.codex/config.toml` (the app runs its bundled CLI) |
+| Copilot | Copilot CLI → `~/.copilot/mcp-config.json` | VS Code agent mode → user `mcp.json`, workspace `.vscode/mcp.json` | separate files |
+| OpenCode | TUI/CLI → `~/.config/opencode/opencode.json` | desktop app, when installed | same file on macOS/Linux |
+| Cursor / Windsurf / Zed | — | their own `mcp.json` / settings | GUI only |
+
+Project scope, for teams that want the server committed with the repo:
+
+```sh
+node setup.mjs --project            # writes .mcp.json, .vscode/mcp.json, .codex/config.toml
+node setup.mjs --project ../repo
+```
+
+Codex only trusts project `.codex/config.toml` in a repository marked trusted.
+
 ## Claude Code
 
 Already in `~/.claude.json`. Equivalent CLI:
 
 ```sh
-claude mcp add --scope user ai-cortex -- /opt/homebrew/bin/node ~/ai-cortex-mcp/server.js
-claude mcp add --scope user ai-cortex --env CORTEX_CONFIG=~/.config/ai-cortex-mcp/config.json -- /opt/homebrew/bin/node ~/ai-cortex-mcp/server.js
+claude mcp add --scope user ai-cortex -- /opt/homebrew/bin/node /Users/you/ai-cortex-mcp/server.js
+claude mcp add --scope user ai-cortex --env CORTEX_CONFIG=/Users/you/.config/ai-cortex-mcp/config.json -- /opt/homebrew/bin/node /Users/you/ai-cortex-mcp/server.js
 ```
 
 Project-scoped variant (`.mcp.json` at the repo root):
@@ -50,8 +76,8 @@ Project-scoped variant (`.mcp.json` at the repo root):
   "mcpServers": {
     "cortex": {
       "command": "/opt/homebrew/bin/node",
-      "args": ["~/ai-cortex-mcp/server.js"],
-      "env": { "CORTEX_CONFIG": "~/.config/ai-cortex-mcp/config.json" }
+      "args": ["/Users/you/ai-cortex-mcp/server.js"],
+      "env": { "CORTEX_CONFIG": "/Users/you/.config/ai-cortex-mcp/config.json" }
     }
   }
 }
@@ -66,8 +92,8 @@ Project-scoped variant (`.mcp.json` at the repo root):
   "mcpServers": {
     "cortex": {
       "command": "/opt/homebrew/bin/node",
-      "args": ["~/ai-cortex-mcp/server.js"],
-      "env": { "CORTEX_CONFIG": "~/.config/ai-cortex-mcp/config.json" }
+      "args": ["/Users/you/ai-cortex-mcp/server.js"],
+      "env": { "CORTEX_CONFIG": "/Users/you/.config/ai-cortex-mcp/config.json" }
     }
   }
 }
@@ -82,12 +108,12 @@ Desktop only launches at login, so quit and reopen it.
 ```toml
 [mcp_servers.cortex]
 command = "/opt/homebrew/bin/node"
-args = ["~/ai-cortex-mcp/server.js"]
+args = ["/Users/you/ai-cortex-mcp/server.js"]
 startup_timeout_sec = 30
 tool_timeout_sec = 600
 
 [mcp_servers.cortex.env]
-CORTEX_CONFIG = "~/.config/ai-cortex-mcp/config.json"
+CORTEX_CONFIG = "/Users/you/.config/ai-cortex-mcp/config.json"
 ```
 
 ## GitHub Copilot (VS Code agent mode)
@@ -101,8 +127,8 @@ CORTEX_CONFIG = "~/.config/ai-cortex-mcp/config.json"
     "cortex": {
       "type": "stdio",
       "command": "/opt/homebrew/bin/node",
-      "args": ["~/ai-cortex-mcp/server.js"],
-      "env": { "CORTEX_CONFIG": "~/.config/ai-cortex-mcp/config.json" }
+      "args": ["/Users/you/ai-cortex-mcp/server.js"],
+      "env": { "CORTEX_CONFIG": "/Users/you/.config/ai-cortex-mcp/config.json" }
     }
   }
 }
@@ -120,8 +146,8 @@ Project-scoped variant: `.vscode/mcp.json` with the same shape.
     "cortex": {
       "type": "stdio",
       "command": "/opt/homebrew/bin/node",
-      "args": ["~/ai-cortex-mcp/server.js"],
-      "env": { "CORTEX_CONFIG": "~/.config/ai-cortex-mcp/config.json" }
+      "args": ["/Users/you/ai-cortex-mcp/server.js"],
+      "env": { "CORTEX_CONFIG": "/Users/you/.config/ai-cortex-mcp/config.json" }
     }
   }
 }
@@ -142,8 +168,8 @@ Claude Desktop.
     "cortex": {
       "command": {
         "path": "/opt/homebrew/bin/node",
-        "args": ["~/ai-cortex-mcp/server.js"],
-        "env": { "CORTEX_CONFIG": "~/.config/ai-cortex-mcp/config.json" }
+        "args": ["/Users/you/ai-cortex-mcp/server.js"],
+        "env": { "CORTEX_CONFIG": "/Users/you/.config/ai-cortex-mcp/config.json" }
       }
     }
   }

@@ -23,11 +23,21 @@ install instead: `npm install --omit=dev`.
 
 ## 2. Log in (email OTP → session JWT, no PAT)
 
-Interactive:
+Guided first run (asks base URL, email, OTP, then offers to wire clients):
+
+```sh
+node setup.mjs
+```
+
+Interactive login only (email + code prompts):
 
 ```sh
 node setup.mjs --otp
 ```
+
+Setup sends an OTP **only** when you pass `--email` or use `--otp` (or the guided
+run). `--install-clients`, `--verify`, `--print-config` and `--dry-run` never
+send one.
 
 Fully non-interactive (what a coding agent should do):
 
@@ -53,11 +63,12 @@ node setup.mjs --verify --json
 ## 3. Wire it into the clients you use
 
 ```sh
-node setup.mjs --install-clients --json
+node setup.mjs --install-clients --json        # detected clients only
+node setup.mjs --install-clients --clients all # every supported client
 ```
 
-It detects and configures **Claude Code, Cursor, VS Code / GitHub Copilot,
-GitHub Copilot CLI, Codex CLI and OpenCode** using this machine's absolute node
+It detects and configures **Claude Code, Claude Desktop, Cursor, VS Code / GitHub
+Copilot, GitHub Copilot CLI, Codex CLI and OpenCode** using this machine's absolute node
 and server paths, merging into existing files and backing them up first. Dry run:
 
 ```sh
@@ -70,14 +81,24 @@ Pick specific clients:
 node setup.mjs --install-clients --clients claude,codex --json
 ```
 
-Snippets for clients that are not installed (Claude Desktop, Windsurf, Zed,
-JetBrains) are in `CLIENTS.md`. Print one directly:
+Snippets for clients this installer does not write (Windsurf, Zed, JetBrains, Cline)
+are in `CLIENTS.md`. Print one directly:
 
 ```sh
 node setup.mjs --print-config claude
 node setup.mjs --print-config codex
 node setup.mjs --print-config json
 ```
+
+Project scope (GUI + CLI for that repo):
+
+```sh
+node setup.mjs --project            # .mcp.json, .vscode/mcp.json, .codex/config.toml
+```
+
+The Codex GUI app (`ChatGPT.app`) and the Codex CLI share `~/.codex/config.toml`,
+so one entry covers both. Claude Desktop uses its own
+`claude_desktop_config.json`, which `--install-clients` now writes.
 
 Restart the client after wiring; most read MCP config at startup.
 

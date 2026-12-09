@@ -26,8 +26,11 @@ on the PAT scope mismatch.
 ```sh
 cd ~/ai-cortex-mcp
 npm install            # bundled in release zips
-node setup.mjs --otp   # email OTP -> session JWT (no PAT needed)
+node setup.mjs         # guided: base URL, email, OTP, then clients
 ```
+
+Non-interactive: `node setup.mjs --base-url https://your-host --email you@company.com`,
+then `--email you@company.com --code 123456`.
 
 Wire every detected client in one shot:
 
@@ -63,11 +66,11 @@ MCP server named `cortex`:
     "servers": {
       "cortex": {
         "type": "local",
-        "command": ["node", "~/ai-cortex-mcp/server.js"],
-        "cwd": "~",
+        "command": ["/opt/homebrew/bin/node", "/Users/you/ai-cortex-mcp/server.js"],
+        "cwd": "/Users/you",
         "pool": true,
         "environment": {
-          "CORTEX_CONFIG": "~/.config/ai-cortex-mcp/config.json"
+          "CORTEX_CONFIG": "/Users/you/.config/ai-cortex-mcp/config.json"
         },
         "timeout": {
           "startup": 30000,
@@ -199,7 +202,7 @@ target repo/work item, and the server's quotas.
 - Do not commit `config.json`, `.env`, or logs containing tokens.
 - Writes are gated by `enableWrites` and a per-call `confirm: true`.
 - The bridge redacts `cortex_...` tokens and bearer headers from errors.
-- The PAT provided earlier in chat is compromised; rotate it and put the new one
+- Never paste a PAT or JWT into chat; store credentials only in the 0600 config
   in `pat`. The old key expires 2027-01-06 but should be revoked sooner.
 - The MCP-scoped key was accepted by the admin REST gate. This bridge does not
   rely on that; admin calls use the session JWT/admin token.

@@ -137,7 +137,7 @@ try {
     console.log("\n(no CORTEX_PAT set; skipped retrieval MCP calls)");
   }
 
-  console.log("\nOK");
+  console.log("\nOK (handshake + tools list; retrieval calls are skipped without a PAT)");
 } finally {
   try { rl.close(); } catch {}
   try { child.kill("SIGKILL"); } catch {}
