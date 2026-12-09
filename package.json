@@ -1,6 +1,6 @@
 {
   "name": "ai-cortex-mcp",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
   "description": "Portable MCP bridge for AI Cortex (retrieval, Patch AI, Refine AI Code, admin) with OTP login and one-command client setup.",
