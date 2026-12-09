@@ -86,6 +86,7 @@ Connection
 
 Login (email OTP -> session JWT; no PAT needed for Patch/Refine/admin)
   --email ADDRESS       Send an OTP to this address (must be explicit)
+  --set-email ADDRESS   Store the login email only; sends nothing
   --code CODE           Complete the login (needs --email or a stored email)
   --otp                 Interactive: email + code prompts (TTY only)
 
@@ -664,7 +665,7 @@ function sessionInfo() {
 
 // ------------------------------------------------------------------- main flow
 const ACTION_FLAGS = [
-  "email", "code", "otp", "install-clients", "print-config", "verify", "project",
+  "email", "set-email", "code", "otp", "install-clients", "print-config", "verify", "project",
   "writes", "no-writes", "pat", "no-pat", "base-url", "mcp-url", "config",
 ];
 const hasAction = ACTION_FLAGS.some(has);
@@ -716,8 +717,14 @@ try {
       relog = /^y/i.test(await ask("Sign in again anyway? (y/N)", "n"));
     }
     if (relog) {
-      const email = await ask("Email for OTP sign-in", config.email || "");
+      const stored = config.email || process.env.CORTEX_EMAIL || "";
+      const email = await ask(
+        `Email for OTP sign-in${stored ? ` (Enter keeps ${stored}, or type another address)` : ""}`,
+        stored,
+      );
       if (!email) fail("An email is required for sign-in.");
+      const confirm = await ask(`Send the OTP to ${email}? (Y/n)`, "y");
+      if (!/^y/i.test(confirm)) fail("Cancelled. Nothing was sent.");
       config.email = email;
       saveConfig();
       await requestOtp(email);
@@ -754,6 +761,7 @@ try {
 
   // ---- validate flag shapes before touching anything
   if (flag("email") === true) fail("--email needs a value.");
+  if (flag("set-email") === true) fail("--set-email needs a value.");
   if (flag("base-url") === true) fail("--base-url needs a value.");
   if (has("code") && typeof flag("code") !== "string") fail("--code needs a value.");
   if (has("verify") && !config.sessionToken) fail("No stored session. Sign in first with --email/--otp.");
@@ -779,6 +787,12 @@ try {
   }
   if (has("no-writes")) {
     config.enableWrites = false;
+    mutated = true;
+  }
+  if (typeof flag("set-email") === "string") {
+    const e = String(flag("set-email")).trim();
+    if (!e.includes("@")) fail("--set-email needs a valid email address.");
+    config.email = e;
     mutated = true;
   }
   if (typeof flag("pat") === "string") {

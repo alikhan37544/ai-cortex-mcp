@@ -104,7 +104,9 @@ await tools.cortex.auth_status({})
 ```
 
 The email is never hardcoded: pass it per call, store a default with
-`node setup.mjs --email you@company.com`, or set `CORTEX_EMAIL`. After a
+`node setup.mjs --set-email you@company.com` (sends nothing), or set
+`CORTEX_EMAIL`. `--email` sends an OTP immediately and asks for confirmation in
+the guided run. After a
 successful login the address is remembered in the config and both tools can be
 called with `{}`.
 
