@@ -1,7 +1,7 @@
 {
   "baseUrl": "https://cortex.example.com",
   "mcpUrl": "https://cortex.example.com/mcp/",
-  "email": "",
+  "email": "you@company.com",
   "pat": "PASTE_NEW_PAT_HERE",
   "sessionToken": "",
   "adminToken": "",

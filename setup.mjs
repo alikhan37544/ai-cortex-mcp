@@ -86,7 +86,6 @@ Connection
 
 Login (email OTP -> session JWT; no PAT needed for Patch/Refine/admin)
   --email ADDRESS       Send an OTP to this address (must be explicit)
-  --set-email ADDRESS   Store the login email only; sends nothing
   --code CODE           Complete the login (needs --email or a stored email)
   --otp                 Interactive: email + code prompts (TTY only)
 
@@ -133,7 +132,21 @@ function writeAtomic(p, content, mode = 0o600) {
   } catch {}
 }
 
+const CONFIG_DEFAULTS = {
+  baseUrl: "",
+  mcpUrl: "",
+  email: "",
+  pat: "",
+  sessionToken: "",
+  adminToken: "",
+  enableWrites: false,
+  timeoutMs: 120000,
+};
+
 function saveConfig() {
+  for (const [k, v] of Object.entries(CONFIG_DEFAULTS)) {
+    if (!(k in config)) config[k] = v;
+  }
   const next = JSON.stringify(config, null, 2) + "\n";
   let prev = null;
   try {
@@ -665,7 +678,7 @@ function sessionInfo() {
 
 // ------------------------------------------------------------------- main flow
 const ACTION_FLAGS = [
-  "email", "set-email", "code", "otp", "install-clients", "print-config", "verify", "project",
+  "email", "code", "otp", "install-clients", "print-config", "verify", "project",
   "writes", "no-writes", "pat", "no-pat", "base-url", "mcp-url", "config",
 ];
 const hasAction = ACTION_FLAGS.some(has);
@@ -761,7 +774,6 @@ try {
 
   // ---- validate flag shapes before touching anything
   if (flag("email") === true) fail("--email needs a value.");
-  if (flag("set-email") === true) fail("--set-email needs a value.");
   if (flag("base-url") === true) fail("--base-url needs a value.");
   if (has("code") && typeof flag("code") !== "string") fail("--code needs a value.");
   if (has("verify") && !config.sessionToken) fail("No stored session. Sign in first with --email/--otp.");
@@ -789,12 +801,6 @@ try {
     config.enableWrites = false;
     mutated = true;
   }
-  if (typeof flag("set-email") === "string") {
-    const e = String(flag("set-email")).trim();
-    if (!e.includes("@")) fail("--set-email needs a valid email address.");
-    config.email = e;
-    mutated = true;
-  }
   if (typeof flag("pat") === "string") {
     config.pat = flag("pat");
     mutated = true;
@@ -820,6 +826,7 @@ try {
   if (explicitEmail) {
     config.email = explicitEmail;
     mutated = true;
+    if (!dryRun) saveConfig();
   }
 
   if (explicitEmail && !explicitCode) {
@@ -854,7 +861,7 @@ try {
     }
   }
 
-  if (mutated && !dryRun) saveConfig();
+  if (!dryRun && (mutated || hasAction)) saveConfig();
 
   // ---- verify
   if (has("verify") && dryRun) {

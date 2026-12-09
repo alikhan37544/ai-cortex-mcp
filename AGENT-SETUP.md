@@ -49,15 +49,11 @@ node setup.mjs --base-url https://your-cortex-host --email you@company.com --jso
 node setup.mjs --base-url https://your-cortex-host --email you@company.com --code 123456 --json
 ```
 
-The email is never hardcoded. Change it any time without sending anything:
-
-```sh
-node setup.mjs --set-email someone.else@company.com
-# or CORTEX_EMAIL=someone.else@company.com
-```
-
-The guided run shows the stored address, lets you type a different one, and asks
-"Send the OTP to <address>?" before anything is sent.
+The login email is a normal field in the config (`email`) and is written on the
+first setup even before you sign in. Change it by typing a different address in
+the guided run, by passing `--email`, by editing `email` in the config, or with
+`CORTEX_EMAIL`. The guided run shows the current address, lets you type another,
+and asks "Send the OTP to <address>?" before anything is sent.
 
 This writes `~/.config/ai-cortex-mcp/config.json` (mode 0600) with the session
 JWT. Patch AI, Refine AI Code, the runner and admin tools work immediately.
