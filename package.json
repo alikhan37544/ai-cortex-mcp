@@ -1,0 +1,30 @@
+{
+  "name": "ai-cortex-mcp",
+  "version": "1.1.1",
+  "private": true,
+  "type": "module",
+  "description": "Portable MCP bridge for AI Cortex (retrieval, Patch AI, Refine AI Code, admin) with OTP login and one-command client setup.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "setup": "node setup.mjs",
+    "test": "node test-client.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "ai-cortex",
+    "claude",
+    "codex",
+    "copilot",
+    "refine",
+    "patch-ai"
+  ],
+  "license": "MIT"
+}

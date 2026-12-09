@@ -1,0 +1,10 @@
+{
+  "baseUrl": "https://cortex.example.com",
+  "mcpUrl": "https://cortex.example.com/mcp/",
+  "email": "",
+  "pat": "PASTE_NEW_PAT_HERE",
+  "sessionToken": "",
+  "adminToken": "",
+  "enableWrites": false,
+  "timeoutMs": 120000
+}
