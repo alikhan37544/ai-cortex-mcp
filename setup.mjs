@@ -259,16 +259,18 @@ function parseLoose(text) {
 const tomlString = (v) =>
   v.includes("'") ? `"${v.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"` : `'${v}'`;
 
-function codexBlock() {
-  return `[mcp_servers.cortex]
-command = ${tomlString(NODE)}
-args = [${tomlString(SERVER)}]
-startup_timeout_sec = 30
-tool_timeout_sec = 600
-
-[mcp_servers.cortex.env]
-CORTEX_CONFIG = ${tomlString(CONFIG_PATH)}
-`;
+function codexBlock(extraMain = [], extraEnv = []) {
+  return [
+    "[mcp_servers.cortex]",
+    `command = ${tomlString(NODE)}`,
+    `args = [${tomlString(SERVER)}]`,
+    ...extraMain,
+    "",
+    "[mcp_servers.cortex.env]",
+    `CORTEX_CONFIG = ${tomlString(CONFIG_PATH)}`,
+    ...extraEnv,
+    "",
+  ].join("\n");
 }
 
 function stripCortexTables(text) {
@@ -289,9 +291,47 @@ function stripCortexTables(text) {
   return out.join("\n").replace(/\n{3,}/g, "\n\n").trimEnd();
 }
 
+// Merge our keys into an existing cortex block and keep the user's extras
+// (enabled, cwd, extra env). Reject layouts a text edit cannot merge safely.
 function upsertCodex(text) {
+  if (
+    /^\s*mcp_servers\.cortex\s*=/m.test(text) ||
+    /^\s*mcp_servers\.cortex\./m.test(text) ||
+    /^\s*cortex\s*=\s*\{/m.test(text)
+  ) {
+    return {
+      error:
+        "config.toml uses an inline/dotted cortex table that cannot be merged safely; edit it by hand.",
+    };
+  }
+  const lines = text.split(/\r?\n/);
+  let sec = null;
+  const main = [];
+  const env = [];
+  for (const line of lines) {
+    const h = line.match(/^\s*\[([^\]]+)\]/);
+    if (h) {
+      const name = h[1].replace(/"/g, "").trim();
+      sec =
+        name === "mcp_servers.cortex"
+          ? "main"
+          : name === "mcp_servers.cortex.env"
+            ? "env"
+            : null;
+      continue;
+    }
+    if (sec === "main") main.push(line);
+    else if (sec === "env") env.push(line);
+  }
+  const keepMain = main.filter(
+    (l) => l.trim() !== "" && !/^\s*(command|args)\s*=/.test(l),
+  );
+  const keepEnv = env.filter(
+    (l) => l.trim() !== "" && !/^\s*CORTEX_CONFIG\s*=/.test(l),
+  );
+  const block = codexBlock(keepMain, keepEnv);
   const base = stripCortexTables(text);
-  return `${base ? `${base}\n\n` : ""}${codexBlock()}`;
+  return { text: `${base ? `${base}\n\n` : ""}${block}` };
 }
 
 // -------------------------------------------------------------------- transport
@@ -475,21 +515,32 @@ function snippetFor(client) {
   return JSON.stringify({ [key]: { cortex: entry() } }, null, 2);
 }
 
+function canWrite(p) {
+  try {
+    if (fs.existsSync(p)) fs.accessSync(p, fs.constants.W_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function installClient(client, dryRun) {
   const p = CLIENT_PATHS[client];
   if (!p) return { client, error: `unknown client "${client}"` };
 
   if (client === "codex") {
     const cur = fs.existsSync(p) ? fs.readFileSync(p, "utf8") : "";
-    const next = upsertCodex(cur);
+    const up = upsertCodex(cur);
+    if (up.error) return { client, path: p, error: up.error };
+    const next = up.text;
     if (next === cur.trimEnd() + "\n" || next === cur) {
       return { client, path: p, unchanged: true };
     }
     if (dryRun) return { client, path: p, wouldWrite: true };
     fs.mkdirSync(path.dirname(p), { recursive: true });
-    const mode = fs.existsSync(p) ? fs.statSync(p).mode & 0o777 : 0o600;
+    if (!canWrite(p)) return { client, path: p, error: `not writable: ${p}` };
     backup(p);
-    writeAtomic(p, next.endsWith("\n") ? next : `${next}\n`, mode);
+    writeAtomic(p, next.endsWith("\n") ? next : `${next}\n`, 0o600);
     return { client, path: p, written: true };
   }
 
@@ -532,9 +583,9 @@ function installClient(client, dryRun) {
   }
 
   fs.mkdirSync(path.dirname(p), { recursive: true });
-  const mode = fs.existsSync(p) ? fs.statSync(p).mode & 0o777 : 0o600;
+  if (!canWrite(p)) return { client, path: p, error: `not writable: ${p}` };
   backup(p);
-  writeAtomic(p, `${JSON.stringify(data, null, 2)}\n`, mode);
+  writeAtomic(p, `${JSON.stringify(data, null, 2)}\n`, 0o600);
   return { client, path: p, written: true, jsonc };
 }
 
@@ -568,26 +619,12 @@ function installProject(dir, dryRun) {
     }
     data[key].cortex = entry();
     fs.mkdirSync(path.dirname(p), { recursive: true });
-    const mode = fs.existsSync(p) ? fs.statSync(p).mode & 0o777 : 0o600;
+    if (!canWrite(p)) { out.push({ file: p, error: `not writable: ${p}` }); continue; }
     backup(p);
-    writeAtomic(p, `${JSON.stringify(data, null, 2)}\n`, mode);
+    writeAtomic(p, `${JSON.stringify(data, null, 2)}\n`, 0o644);
     out.push({ file: p, written: true });
   }
 
-  const cp = path.join(dir, ".codex", "config.toml");
-  const cur = fs.existsSync(cp) ? fs.readFileSync(cp, "utf8") : "";
-  const next = upsertCodex(cur);
-  if (next === cur.trimEnd() + "\n" || next === cur) {
-    out.push({ file: cp, unchanged: true });
-  } else if (dryRun) {
-    out.push({ file: cp, wouldWrite: true });
-  } else {
-    fs.mkdirSync(path.dirname(cp), { recursive: true });
-    const mode = fs.existsSync(cp) ? fs.statSync(cp).mode & 0o777 : 0o600;
-    backup(cp);
-    writeAtomic(cp, next.endsWith("\n") ? next : `${next}\n`, mode);
-    out.push({ file: cp, written: true });
-  }
   return out;
 }
 
@@ -728,9 +765,11 @@ try {
   // ---- connection settings
   if (typeof flag("base-url") === "string") {
     config.baseUrl = validateBase(flag("base-url"));
+    if (typeof flag("mcp-url") !== "string") config.mcpUrl = `${config.baseUrl}/mcp/`;
     mutated = true;
   }
   if (typeof flag("mcp-url") === "string") {
+    if (!/^https?:\/\//.test(flag("mcp-url"))) fail("--mcp-url must be an http(s) URL.");
     config.mcpUrl = flag("mcp-url");
     mutated = true;
   }
@@ -804,7 +843,9 @@ try {
   if (mutated && !dryRun) saveConfig();
 
   // ---- verify
-  if (has("verify")) {
+  if (has("verify") && dryRun) {
+    result.wouldVerify = true;
+  } else if (has("verify")) {
     validateBase(baseUrl());
     const res = await fetch(`${baseUrl()}/api/auth/me`, {
       headers: { Authorization: `Bearer ${config.sessionToken}` },
@@ -828,7 +869,10 @@ try {
         result.errors.push(`${c.client}: ${c.error}`);
       } else if (c.unchanged) log(`- ${c.client}: already configured (${c.path})`);
       else if (c.wouldWrite) log(`- ${c.client}: would write ${c.path}`);
-      else if (c.written) log(`- ${c.client}: configured ${c.path}`);
+      else if (c.written) {
+        log(`- ${c.client}: configured ${c.path}${c.jsonc ? " (comments removed)" : ""}`);
+        if (c.jsonc) result.warnings = [...(result.warnings || []), `${c.client}: JSONC comments were removed`];
+      }
     }
   }
 

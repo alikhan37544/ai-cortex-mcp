@@ -10,13 +10,14 @@ import path from "node:path";
 import readline from "node:readline";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cortex-mcp-test-"));
+const BASE = (process.env.CORTEX_BASE_URL || "https://cortex.example.com").replace(/\/+$/, "");
 const configPath = path.join(dir, "config.json");
 fs.writeFileSync(
   configPath,
   JSON.stringify(
     {
-      baseUrl: "https://cortex.example.com",
-      mcpUrl: "https://cortex.example.com/mcp/",
+      baseUrl: BASE,
+      mcpUrl: `${BASE}/mcp/`,
       pat: "",
       sessionToken: "",
       adminToken: "",
@@ -109,17 +110,21 @@ try {
   });
   console.log("\nauth_status:\n" + preview(textOf(status)));
 
-  const journeys = await request("tools/call", {
-    name: "api",
-    arguments: { path: "/journeys" },
-  });
-  console.log("\napi /journeys:\n" + preview(textOf(journeys), 300));
+  if (process.env.CORTEX_BASE_URL) {
+    const journeys = await request("tools/call", {
+      name: "api",
+      arguments: { path: "/journeys" },
+    });
+    console.log("\napi /journeys:\n" + preview(textOf(journeys), 300));
 
-  const openapi = await request("tools/call", {
-    name: "openapi",
-    arguments: { filter: "patch" },
-  });
-  console.log("\nopenapi filter=patch:\n" + preview(textOf(openapi), 500));
+    const openapi = await request("tools/call", {
+      name: "openapi",
+      arguments: { filter: "patch" },
+    });
+    console.log("\nopenapi filter=patch:\n" + preview(textOf(openapi), 500));
+  } else {
+    console.log("\n(no CORTEX_BASE_URL; skipped REST checks)");
+  }
 
   if (process.env.CORTEX_PAT) {
     const mcpTools = await request("tools/call", {
@@ -137,7 +142,7 @@ try {
     console.log("\n(no CORTEX_PAT set; skipped retrieval MCP calls)");
   }
 
-  console.log("\nOK (handshake + tools list; retrieval calls are skipped without a PAT)");
+  console.log("\nOK (handshake + tools list; REST/retrieval checks need CORTEX_BASE_URL/CORTEX_PAT)");
 } finally {
   try { rl.close(); } catch {}
   try { child.kill("SIGKILL"); } catch {}

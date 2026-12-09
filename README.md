@@ -45,8 +45,8 @@ permissions. You can also edit that file directly:
 
 ```json
 {
-  "baseUrl": "https://cortex.example.com",
-  "mcpUrl": "https://cortex.example.com/mcp/",
+  "baseUrl": "https://YOUR_CORTEX_HOST",
+  "mcpUrl": "https://YOUR_CORTEX_HOST/mcp/",
   "pat": "PASTE_NEW_PAT_HERE",
   "sessionToken": "",
   "adminToken": "",
@@ -202,10 +202,8 @@ target repo/work item, and the server's quotas.
 - Do not commit `config.json`, `.env`, or logs containing tokens.
 - Writes are gated by `enableWrites` and a per-call `confirm: true`.
 - The bridge redacts `cortex_...` tokens and bearer headers from errors.
-- Never paste a PAT or JWT into chat; store credentials only in the 0600 config
-  in `pat`. The old key expires 2027-01-06 but should be revoked sooner.
-- The MCP-scoped key was accepted by the admin REST gate. This bridge does not
-  rely on that; admin calls use the session JWT/admin token.
+- Never paste a PAT or JWT into chat; store credentials only in the 0600 config.
+- Admin calls use the session JWT or admin token, never the retrieval PAT.
 
 ## Troubleshooting
 

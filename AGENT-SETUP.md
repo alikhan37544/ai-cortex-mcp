@@ -43,10 +43,10 @@ Fully non-interactive (what a coding agent should do):
 
 ```sh
 # sends the code to the inbox
-node setup.mjs --email you@company.com --json
+node setup.mjs --base-url https://your-cortex-host --email you@company.com --json
 
 # after the human reads the email
-node setup.mjs --email you@company.com --code 123456 --json
+node setup.mjs --base-url https://your-cortex-host --email you@company.com --code 123456 --json
 ```
 
 This writes `~/.config/ai-cortex-mcp/config.json` (mode 0600) with the session
@@ -90,10 +90,10 @@ node setup.mjs --print-config codex
 node setup.mjs --print-config json
 ```
 
-Project scope (GUI + CLI for that repo):
+Project scope (Claude Code, VS Code/Copilot, Cursor). These files contain absolute paths, so do not commit them:
 
 ```sh
-node setup.mjs --project            # .mcp.json, .vscode/mcp.json, .codex/config.toml
+node setup.mjs --project            # .mcp.json, .vscode/mcp.json, .cursor/mcp.json
 ```
 
 The Codex GUI app (`ChatGPT.app`) and the Codex CLI share `~/.codex/config.toml`,
